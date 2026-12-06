@@ -12,11 +12,11 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/starlight": "^0.42.11",
-    "astro": "^7.4.11",
-    "astro-mermaid": "^2.2.0",
-    "mermaid": "^12.3.0",
-    "sharp": "^0.35.3",
+    "@astrojs/starlight": "^0.43.2",
+    "astro": "^7.4.14",
+    "astro-mermaid": "^2.2.1",
+    "mermaid": "^12.4.1",
+    "sharp": "^0.35.6",
     "starlight-sidebar-topics": "0.9.0"
   }
 }

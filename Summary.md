@@ -1,13 +1,29 @@
 # Summary
 
 - Audit Log
+
+  - **與 application log 分開**：Application log 用來除錯，可取樣、可遺失。Audit log 是證據，需要獨立的儲存、權限與保留期。
+  - 各服務格式不同，無法跨服務查：統一使用平台的 **AuditLog protobuf**
+  - **在共用層強制記錄**：在 middleware 或 service 層統一攔截，不靠每個開發者記得寫。失敗與被拒的操作也要記。背景 job、admin 後台、直連 DB 最常漏。
+  - 讀取量遠大於寫入量，全記太貴：
+  - 防竄改要防到管理員
+  - 要讓 audit log 變成個資外洩源
+  - **先決定寫入失敗時怎麼辦：**
+    - 一般寫入：Transactional outbox - 與業務資料同一 transaction，再非同步送出 [Outbox Pattern]
+    - 高風險讀取（匯出、看個資）：Fail-closed：先記成功才放行
+    - 低風險讀取：非同步，可容忍少量遺失
 - Authentication
 - Authorization
 - API Gateway
 - Message Queue
 
   - Outbox Pattern
-  - 
+- System Design
+
+  - Strategy of failure
+    - Fail-closed
+    - Fail-open
+    - Best effort
 - Soft Skills (MUST READ)
 
   - **頂尖工程師痴迷於解決用戶問題，**從解決方案出發的工程師，往往為了合理化自己的方案而增加了不必要的複雜性。****

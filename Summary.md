@@ -2,28 +2,34 @@
 
 - Audit Log
 
-  - **與 application log 分開**：Application log 用來除錯，可取樣、可遺失。Audit log 是證據，需要獨立的儲存、權限與保留期。
-  - 各服務格式不同，無法跨服務查：統一使用平台的 **AuditLog protobuf**
-  - **在共用層強制記錄**：在 middleware 或 service 層統一攔截，不靠每個開發者記得寫。失敗與被拒的操作也要記。背景 job、admin 後台、直連 DB 最常漏。
-  - 讀取量遠大於寫入量，全記太貴：
-  - 防竄改要防到管理員
-  - 要讓 audit log 變成個資外洩源
-  - **先決定寫入失敗時怎麼辦：**
-    - 一般寫入：Transactional outbox - 與業務資料同一 transaction，再非同步送出 [Outbox Pattern]
-    - 高風險讀取（匯出、看個資）：Fail-closed：先記成功才放行
-    - 低風險讀取：非同步，可容忍少量遺失
+  - 核心原則
+    - **與 application log 分開**：Application log 用來除錯，可取樣、可遺失。Audit log 是證據，需要獨立的儲存、權限與保留期。
+    - **先列出要回答的問題，再決定記什麼**：例如「誰在何時看過客戶 X 的資料，為什麼？」說不出誰會用的欄位就不記。
+    - **記業務動作，不只記資料列變更**：`refund.approve` 有意義，`UPDATE orders SET status=3` 沒有。
+    - **職責分離**：被稽核者不能控制 log，也不能稽核自己。查詢 audit log 的行為也要記。
+    - **Log 要能獨立解讀**：業務資料會改、會刪，所以不設 foreign key，存當時的角色快照，並加 `schema_version`。
+  - 統一
+    - 各服務格式不同，無法跨服務查：統一 audit event schema（Code, SQL DDL, JSON Schema, Protobuf, Apache Avroaap）
+    - **在共用層強制記錄**：在 middleware 或 service 層統一攔截，不靠每個開發者記得寫。失敗與被拒的操作也要記。背景 job、admin 後台、直連 DB 最常漏。
+  - 設計
+    - 讀取量遠大於寫入量，全記太貴：依風險分級：**寫入與敏感讀取必記**，低風險讀取不記或取樣
+    - 防竄改要防到管理員：app 只能 INSERT，並送到獨立帳號的 WORM。進階：Hash chain 讓每筆 log 的 hash 包含前一筆的 hash，因此歷史紀錄一旦被改、刪、插入或調換，驗證時就會發現。 它只能偵測竄改，不能阻止。
+    - 不要讓 audit log 變成個資外洩源：**一律不存值，連加密、hash、遮罩後的值也不存**。只記「發生了什麼事」加上非機密的 ID。 (Password, API Key, Token, Session, OTP)
+    - **先決定寫入失敗時怎麼辦：**
+      - 一般寫入：Transactional outbox - 與業務資料同一 transaction，再非同步送出 [Outbox Pattern]
+      - 高風險讀取（匯出、看個資）：Fail-closed：先記成功才放行
+      - 低風險讀取：非同步，可容忍少量遺失
 - Authentication
 - Authorization
 - API Gateway
 - Message Queue
-
-  - Outbox Pattern
 - System Design
 
   - Strategy of failure
     - Fail-closed
     - Fail-open
     - Best effort
+  - Outbox Pattern
 - Soft Skills (MUST READ)
 
   - **頂尖工程師痴迷於解決用戶問題，**從解決方案出發的工程師，往往為了合理化自己的方案而增加了不必要的複雜性。****

@@ -1,0 +1,254 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://example.com/schemas/audit-event/v1.json",
+    "type": "object",
+    "required": [
+        "event_id",
+        "schema_version",
+        "occurred_at",
+        "actor_type",
+        "action",
+        "target_type",
+        "outcome",
+        "source"
+    ],
+    "properties": {
+        "event_id": {
+            "type": "string",
+            "format": "uuid"
+        },
+        "schema_version": {
+            "const": 1
+        },
+        "tenant_id": {
+            "$ref": "#/$defs/id"
+        },
+        "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+        },
+        "actor_type": {
+            "enum": [
+                "user",
+                "service",
+                "system",
+                "anonymous"
+            ]
+        },
+        "actor_id": {
+            "$ref": "#/$defs/id"
+        },
+        "actor_snapshot": {
+            "type": "object",
+            "properties": {
+                "roles": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            },
+            "additionalProperties": false
+        },
+        "action": {
+            "type": "string"
+        },
+        "target_type": {
+            "type": "string"
+        },
+        "target_id": {
+            "$ref": "#/$defs/id"
+        },
+        "outcome": {
+            "enum": [
+                "success",
+                "denied",
+                "failure"
+            ]
+        },
+        "error_code": {
+            "type": "string",
+            "maxLength": 64
+        },
+        "ip": {
+            "type": "string",
+            "anyOf": [
+                {
+                    "format": "ipv4"
+                },
+                {
+                    "format": "ipv6"
+                }
+            ]
+        },
+        "user_agent": {
+            "type": "string",
+            "maxLength": 512
+        },
+        "source": {
+            "$ref": "#/$defs/id"
+        },
+        "request_id": {
+            "$ref": "#/$defs/id"
+        },
+        "reason_type": {
+            "enum": [
+                "ticket",
+                "incident"
+            ]
+        },
+        "reason_ref": {
+            "$ref": "#/$defs/id"
+        },
+        "changes": {
+            "type": "object"
+        },
+        "metadata": {
+            "type": "object"
+        }
+    },
+    "additionalProperties": false,
+    "dependentRequired": {
+        "reason_type": [
+            "reason_ref"
+        ],
+        "reason_ref": [
+            "reason_type"
+        ]
+    },
+    "if": {
+        "properties": {
+            "actor_type": {
+                "enum": [
+                    "user",
+                    "service"
+                ]
+            }
+        }
+    },
+    "then": {
+        "required": [
+            "actor_id"
+        ]
+    },
+    "oneOf": [
+        {
+            "$ref": "#/$defs/refund_approve"
+        },
+        {
+            "$ref": "#/$defs/customer_export"
+        },
+        {
+            "$ref": "#/$defs/auth_login"
+        }
+    ],
+    "$defs": {
+        "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+        },
+        "refund_approve": {
+            "properties": {
+                "action": {
+                    "const": "refund.approve"
+                },
+                "target_type": {
+                    "const": "order"
+                },
+                "changes": {
+                    "properties": {
+                        "status": {
+                            "type": "object",
+                            "required": [
+                                "from",
+                                "to"
+                            ],
+                            "properties": {
+                                "from": {
+                                    "type": "string"
+                                },
+                                "to": {
+                                    "type": "string"
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "metadata": false
+            },
+            "required": [
+                "target_id"
+            ],
+            "if": {
+                "properties": {
+                    "outcome": {
+                        "const": "success"
+                    }
+                }
+            },
+            "then": {
+                "required": [
+                    "reason_type",
+                    "reason_ref",
+                    "changes"
+                ]
+            }
+        },
+        "customer_export": {
+            "properties": {
+                "action": {
+                    "const": "customer.export"
+                },
+                "target_type": {
+                    "const": "customer"
+                },
+                "target_id": false,
+                "changes": false,
+                "metadata": {
+                    "properties": {
+                        "row_count": {
+                            "type": "integer",
+                            "minimum": 0
+                        },
+                        "format": {
+                            "enum": [
+                                "csv",
+                                "xlsx"
+                            ]
+                        }
+                    },
+                    "additionalProperties": false
+                }
+            },
+            "if": {
+                "properties": {
+                    "outcome": {
+                        "const": "success"
+                    }
+                }
+            },
+            "then": {
+                "required": [
+                    "reason_type",
+                    "reason_ref",
+                    "metadata"
+                ]
+            }
+        },
+        "auth_login": {
+            "properties": {
+                "action": {
+                    "const": "auth.login"
+                },
+                "target_type": {
+                    "const": "user"
+                },
+                "changes": false,
+                "metadata": false
+            }
+        }
+    }
+}
